@@ -1,4 +1,3 @@
-
 use clap::Parser;
 use colored::Colorize;
 use comfy_table::{Cell, Color, Table};
@@ -82,7 +81,7 @@ async fn main() {
                 // an unfamiliar code can still come with a usable forecast
                 _ => "❓ Unknown conditions",
             };
-            
+
             println!("\n{}", "🌤️ TOMORROW'S FORECAST".cyan().bold());
             let mut forecast_table = Table::new();
 
@@ -101,10 +100,7 @@ async fn main() {
                         result.feels_like_high, result.feels_like_low
                     ),
                 ])
-                .add_row(vec![
-                    "Wind:",
-                    &format!("{:.1} mph", result.wind_speed_max),
-                ])
+                .add_row(vec!["Wind:", &format!("{:.1} mph", result.wind_speed_max)])
                 .add_row(vec![
                     "Precipitation:",
                     &format!("{}%", result.precipitation_probability),

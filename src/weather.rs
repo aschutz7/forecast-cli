@@ -157,6 +157,18 @@ pub struct HourlyForecast {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
+pub struct PeriodForecast {
+    pub period: String,
+    pub high: f64,
+    pub low: f64,
+    pub feels_like_high: f64,
+    pub feels_like_low: f64,
+    pub precipitation_probability: u8,
+    pub weather_code: u8,
+    pub wind_speed_max: f64
+}
+
+#[derive(Serialize, Deserialize, Debug)]
 pub struct DailyForecast {
     pub time: Vec<String>,
     pub temperature_2m_max: Vec<f64>,
@@ -362,6 +374,12 @@ fn extract_tomorrow_forecast(response: &ForecastResponse) -> anyhow::Result<Tomo
         precipitation_probability,
         weather_code,
     })
+}
+
+fn extract_period_forecasts(
+    response: &ForecastResponse,
+) -> anyhow::Result<Vec<PeriodForecast>> {
+43
 }
 
 pub async fn cascade_fetch_weather(search: &str) -> anyhow::Result<TomorrowForecast> {
