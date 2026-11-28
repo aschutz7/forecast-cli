@@ -65,24 +65,24 @@ async fn main() {
                 ]);
 
             let conditions = match result.weather_code {
-                0 => "☀️ Clear sky",
-                1 => "🌤️ Mainly clear",
-                2 => "⛅ Partly cloudy",
-                3 => "☁️ Overcast",
-                45 | 48 => "🌫️ Foggy",
-                51 | 53 | 55 => "🌦️ Drizzle",
-                56 | 57 => "🧊 Freezing drizzle",
-                61 | 63 | 65 => "🌧️ Rain",
-                66 | 67 => "🧊 Freezing rain",
-                71 | 73 | 75 | 77 => "❄️ Snow",
-                80 | 81 | 82 => "🌦️ Rain showers",
-                85 | 86 => "🌨️ Snow showers",
-                95 | 96 | 99 => "⛈️ Thunderstorms",
+                0 => "Clear sky",
+                1 => "Mainly clear",
+                2 => "Partly cloudy",
+                3 => "Overcast",
+                45 | 48 => "Foggy",
+                51 | 53 | 55 => "Drizzle",
+                56 | 57 => "Freezing drizzle",
+                61 | 63 | 65 => "Rain",
+                66 | 67 => "Freezing rain",
+                71 | 73 | 75 | 77 => "Snow",
+                80 | 81 | 82 => "Rain showers",
+                85 | 86 => "Snow showers",
+                95 | 96 | 99 => "Thunderstorms",
                 // an unfamiliar code can still come with a usable forecast
-                _ => "❓ Unknown conditions",
+                _ => "Unknown conditions",
             };
 
-            println!("\n{}", "🌤️ TOMORROW'S FORECAST".cyan().bold());
+            println!("\n{}", "TOMORROW'S FORECAST".cyan().bold());
             let mut forecast_table = Table::new();
 
             forecast_table
@@ -124,9 +124,9 @@ async fn main() {
                 let period_recs = clothing::recommend_for_period(period, &result.date);
 
                 let period_name = match period.period.as_str() {
-                    "morning" => "🌅 Morning",
-                    "afternoon" => "☀️ Afternoon",
-                    "evening" => "🌙 Evening",
+                    "morning" => "Morning",
+                    "afternoon" => "Afternoon",
+                    "evening" => "Evening",
                     _ => "Unknown period",
                 };
 
