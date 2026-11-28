@@ -118,7 +118,64 @@ async fn main() {
                 }
             }
 
-            println!("{:#?}", result.periods);
+            println!("\n{}", "TIME-OF-DAY RECOMMENDATIONS".yellow().bold());
+
+            for period in &result.periods {
+                let period_recs = clothing::recommend_for_period(period, &result.date);
+
+                let period_name = match period.period.as_str() {
+                    "morning" => "🌅 Morning",
+                    "afternoon" => "☀️ Afternoon",
+                    "evening" => "🌙 Evening",
+                    _ => "Unknown period",
+                };
+
+                let accessories = if period_recs.accessories.is_empty() {
+                    "None recommended".to_string()
+                } else {
+                    period_recs.accessories.join(", ")
+                };
+
+                let mut period_table = Table::new();
+
+                period_table
+                    .load_style(comfy_table::presets::NOTHING)
+                    .set_content_arrangement(comfy_table::ContentArrangement::Dynamic)
+                    .add_row(vec![
+                        Cell::new("Feels like:").fg(Color::Cyan),
+                        Cell::new(format!(
+                            "{:.0}°F / {:.0}°F",
+                            period.feels_like_high, period.feels_like_low
+                        )),
+                    ])
+                    .add_row(vec![
+                        Cell::new("Top:").fg(Color::Cyan),
+                        Cell::new(&period_recs.top).fg(Color::Green),
+                    ])
+                    .add_row(vec![
+                        Cell::new("Outerwear:").fg(Color::Cyan),
+                        Cell::new(&period_recs.outerwear).fg(Color::Green),
+                    ])
+                    .add_row(vec![
+                        Cell::new("Bottom:").fg(Color::Cyan),
+                        Cell::new(&period_recs.bottom).fg(Color::Green),
+                    ])
+                    .add_row(vec![
+                        Cell::new("Footwear:").fg(Color::Cyan),
+                        Cell::new(&period_recs.footwear).fg(Color::Green),
+                    ])
+                    .add_row(vec![
+                        Cell::new("Accessories:").fg(Color::Cyan),
+                        Cell::new(&accessories).fg(Color::Green),
+                    ]);
+
+                println!("\n{}", period_name.cyan().bold());
+                println!("{period_table}");
+
+                for note in &period_recs.notes {
+                    println!("{} {}", "•".yellow(), note);
+                }
+            }
         }
         Err(err) => utils::display(1, err.to_string()),
     }

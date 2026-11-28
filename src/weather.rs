@@ -166,7 +166,7 @@ pub struct PeriodForecast {
     pub feels_like_low: f64,
     pub precipitation_probability: u8,
     pub weather_code: u8,
-    pub wind_speed_max: f64
+    pub wind_speed_max: f64,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -399,35 +399,40 @@ fn build_period_forecast(
 
     for index in indices {
         temperatures.push(
-            hourly.temperature_2m
+            hourly
+                .temperature_2m
                 .get(*index)
                 .copied()
                 .ok_or_else(|| anyhow::anyhow!("Missing temperature"))?,
         );
 
         apparent_temperatures.push(
-            hourly.apparent_temperature
+            hourly
+                .apparent_temperature
                 .get(*index)
                 .copied()
                 .ok_or_else(|| anyhow::anyhow!("Missing apparent temperature"))?,
         );
 
         wind_speeds.push(
-            hourly.wind_speed_10m
+            hourly
+                .wind_speed_10m
                 .get(*index)
                 .copied()
                 .ok_or_else(|| anyhow::anyhow!("Missing wind speed"))?,
         );
 
         precipitation_probabilities.push(
-            hourly.precipitation_probability
+            hourly
+                .precipitation_probability
                 .get(*index)
                 .copied()
                 .ok_or_else(|| anyhow::anyhow!("Missing precipitation probability"))?,
         );
 
         weather_codes.push(
-            hourly.weather_code
+            hourly
+                .weather_code
                 .get(*index)
                 .copied()
                 .ok_or_else(|| anyhow::anyhow!("Missing weather code"))?,
@@ -501,9 +506,7 @@ fn build_period_forecast(
     })
 }
 
-fn extract_period_forecasts(
-    response: &ForecastResponse,
-) -> anyhow::Result<Vec<PeriodForecast>> {
+fn extract_period_forecasts(response: &ForecastResponse) -> anyhow::Result<Vec<PeriodForecast>> {
     let daily = &response.daily;
 
     let tmr_date = daily
@@ -517,7 +520,8 @@ fn extract_period_forecasts(
     let mut evening_indices: Vec<usize> = Vec::new(); // 18 - 23
 
     for (index, timestamp) in response.hourly.time.iter().enumerate() {
-        if timestamp.starts_with(tmr_date) { // current element is a timestamp in tomorrow
+        if timestamp.starts_with(tmr_date) {
+            // current element is a timestamp in tomorrow
             let hour = timestamp
                 .split('T')
                 .nth(1)
@@ -535,7 +539,7 @@ fn extract_period_forecasts(
                 _ => {} // outside of necessary time range, ignore
             }
         }
-    };
+    }
 
     let hourly = &response.hourly;
 

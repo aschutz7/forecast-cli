@@ -118,3 +118,23 @@ pub fn decide_recommendation(forecast: weather::TomorrowForecast) -> ClothingRec
         notes,
     }
 }
+
+pub fn recommend_for_period(
+    period: &weather::PeriodForecast,
+    date: &str,
+) -> ClothingRecommendation {
+    // reuse the existing clothing rules rather than maintaining separate rules for each time of day
+    let forecast = weather::TomorrowForecast {
+        date: date.to_string(),
+        high: period.high,
+        low: period.low,
+        feels_like_high: period.feels_like_high,
+        feels_like_low: period.feels_like_low,
+        wind_speed_max: period.wind_speed_max,
+        precipitation_probability: period.precipitation_probability,
+        weather_code: period.weather_code,
+        periods: Vec::new(),
+    };
+
+    decide_recommendation(forecast)
+}
