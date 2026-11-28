@@ -143,6 +143,7 @@ pub struct TomorrowForecast {
     pub wind_speed_max: f64,
     pub precipitation_probability: u8,
     pub weather_code: u8,
+    pub periods: Vec<PeriodForecast>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -156,7 +157,7 @@ pub struct HourlyForecast {
     pub wind_speed_10m: Vec<f64>,
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PeriodForecast {
     pub period: String,
     pub high: f64,
@@ -364,6 +365,8 @@ fn extract_tomorrow_forecast(response: &ForecastResponse) -> anyhow::Result<Tomo
         .copied()
         .ok_or_else(|| anyhow::anyhow!("Missing weather code"))?;
 
+    let periods = extract_period_forecasts(response)?;
+
     Ok(TomorrowForecast {
         date,
         high,
@@ -373,13 +376,174 @@ fn extract_tomorrow_forecast(response: &ForecastResponse) -> anyhow::Result<Tomo
         wind_speed_max,
         precipitation_probability,
         weather_code,
+        periods,
+    })
+}
+
+fn build_period_forecast(
+    period: &str,
+    hourly: &HourlyForecast,
+    indices: &[usize],
+) -> anyhow::Result<PeriodForecast> {
+    assert!(matches!(period, "morning" | "afternoon" | "evening"));
+
+    if indices.is_empty() {
+        return Err(anyhow::anyhow!("Missing forecast indices for {}", period));
+    }
+
+    let mut temperatures: Vec<f64> = Vec::new();
+    let mut apparent_temperatures: Vec<f64> = Vec::new();
+    let mut wind_speeds: Vec<f64> = Vec::new();
+    let mut precipitation_probabilities: Vec<u8> = Vec::new();
+    let mut weather_codes: Vec<u8> = Vec::new();
+
+    for index in indices {
+        temperatures.push(
+            hourly.temperature_2m
+                .get(*index)
+                .copied()
+                .ok_or_else(|| anyhow::anyhow!("Missing temperature"))?,
+        );
+
+        apparent_temperatures.push(
+            hourly.apparent_temperature
+                .get(*index)
+                .copied()
+                .ok_or_else(|| anyhow::anyhow!("Missing apparent temperature"))?,
+        );
+
+        wind_speeds.push(
+            hourly.wind_speed_10m
+                .get(*index)
+                .copied()
+                .ok_or_else(|| anyhow::anyhow!("Missing wind speed"))?,
+        );
+
+        precipitation_probabilities.push(
+            hourly.precipitation_probability
+                .get(*index)
+                .copied()
+                .ok_or_else(|| anyhow::anyhow!("Missing precipitation probability"))?,
+        );
+
+        weather_codes.push(
+            hourly.weather_code
+                .get(*index)
+                .copied()
+                .ok_or_else(|| anyhow::anyhow!("Missing weather code"))?,
+        );
+    }
+
+    let high = temperatures
+        .iter()
+        .copied()
+        .reduce(f64::max)
+        .ok_or_else(|| anyhow::anyhow!("Missing high temperature"))?;
+
+    let low = temperatures
+        .iter()
+        .copied()
+        .reduce(f64::min)
+        .ok_or_else(|| anyhow::anyhow!("Missing low temperature"))?;
+
+    let feels_like_high = apparent_temperatures
+        .iter()
+        .copied()
+        .reduce(f64::max)
+        .ok_or_else(|| anyhow::anyhow!("Missing feels like high temperature"))?;
+
+    let feels_like_low = apparent_temperatures
+        .iter()
+        .copied()
+        .reduce(f64::min)
+        .ok_or_else(|| anyhow::anyhow!("Missing feels like low temperature"))?;
+
+    let wind_speed_max = wind_speeds
+        .iter()
+        .copied()
+        .reduce(f64::max)
+        .ok_or_else(|| anyhow::anyhow!("Missing max wind speed"))?;
+
+    let precipitation_probability = precipitation_probabilities
+        .iter()
+        .copied()
+        .max()
+        .ok_or_else(|| anyhow::anyhow!("Missing precipitation probability"))?;
+
+    let mut weather_code: u8 = 0;
+    let mut max_count: usize = 0;
+
+    // find the most frequently occurring weather code
+    for code in &weather_codes {
+        let mut count: usize = 0;
+
+        for other_code in &weather_codes {
+            if code == other_code {
+                count += 1;
+            }
+        }
+
+        if count > max_count {
+            max_count = count;
+            weather_code = *code;
+        }
+    }
+
+    Ok(PeriodForecast {
+        period: period.to_string(),
+        high,
+        low,
+        feels_like_high,
+        feels_like_low,
+        precipitation_probability,
+        weather_code,
+        wind_speed_max,
     })
 }
 
 fn extract_period_forecasts(
     response: &ForecastResponse,
 ) -> anyhow::Result<Vec<PeriodForecast>> {
-43
+    let daily = &response.daily;
+
+    let tmr_date = daily
+        .time
+        .get(1)
+        .ok_or_else(|| anyhow::anyhow!("Missing forecast date"))?;
+
+    // all time range max's are inclusive
+    let mut morning_indices: Vec<usize> = Vec::new(); // 5 - 11
+    let mut afternoon_indices: Vec<usize> = Vec::new(); // 12 - 17
+    let mut evening_indices: Vec<usize> = Vec::new(); // 18 - 23
+
+    for (index, timestamp) in response.hourly.time.iter().enumerate() {
+        if timestamp.starts_with(tmr_date) { // current element is a timestamp in tomorrow
+            let hour = timestamp
+                .split('T')
+                .nth(1)
+                .unwrap()
+                .split(':')
+                .nth(0)
+                .unwrap()
+                .trim()
+                .parse::<u8>();
+
+            match hour {
+                Ok(5..=11) => morning_indices.push(index),
+                Ok(12..=17) => afternoon_indices.push(index),
+                Ok(18..=23) => evening_indices.push(index),
+                _ => {} // outside of necessary time range, ignore
+            }
+        }
+    };
+
+    let hourly = &response.hourly;
+
+    let morning = build_period_forecast("morning", hourly, &morning_indices)?;
+    let afternoon = build_period_forecast("afternoon", hourly, &afternoon_indices)?;
+    let evening = build_period_forecast("evening", hourly, &evening_indices)?;
+
+    Ok(vec![morning, afternoon, evening])
 }
 
 pub async fn cascade_fetch_weather(search: &str) -> anyhow::Result<TomorrowForecast> {

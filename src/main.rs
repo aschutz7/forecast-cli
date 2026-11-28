@@ -117,6 +117,8 @@ async fn main() {
                     println!("{} {}", "•".yellow(), note);
                 }
             }
+
+            println!("{:#?}", result.periods);
         }
         Err(err) => utils::display(1, err.to_string()),
     }
