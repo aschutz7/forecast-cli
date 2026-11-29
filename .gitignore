@@ -1,2 +1,5 @@
 /target
 .ds_store
+# ignore demo recordings
+docs/*.mp4
+docs/*.mkv
