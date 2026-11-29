@@ -144,4 +144,4 @@ Outerwear:   Insulated jacket
 - [System Diagram](docs/system-diagram.png)
 
 ## Demo
-Video walkthrough: [https]
+Video walkthrough: ![docs/CS193Project-Demo.mp4]
